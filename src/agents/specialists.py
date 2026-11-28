@@ -176,12 +176,15 @@ async def _one_specialist(
     return which, scope, run, kept, dropped
 
 
-def _dedup(findings: list[Finding]) -> tuple[list[Finding], int]:
-    """One comment per line, however many agents noticed the problem.
+def dedup(findings: list[Finding]) -> tuple[list[Finding], int]:
+    """One comment per line, however many reviewers noticed the problem.
 
     Two specialists on one file, and two agents on either end of a
-    cross-file break, legitimately arrive at the same finding. The most
-    confident wording wins; `sort_key` puts it first.
+    cross-file break, legitimately arrive at the same finding. So do the
+    linter and an agent, which is why the graph calls this again over the
+    two sources joined rather than relying on the call inside `review`.
+    The most severe, then most confident, wording wins; `sort_key` puts
+    it first.
 
     Keyed on the line alone, not the line and the category. Review 22 put
     two comments on ScheduleBadge.tsx:24 for one unguarded dereference,
@@ -264,7 +267,7 @@ async def review(
         outcome.findings.extend(findings)
         outcome.dropped.extend(dropped)
 
-    outcome.findings, duplicates = _dedup(outcome.findings)
+    outcome.findings, duplicates = dedup(outcome.findings)
 
     if len(outcome.findings) > MAX_CANDIDATES_TOTAL:
         # Already severity-first, so what goes is the least serious.
@@ -318,6 +321,7 @@ def _trace(
 __all__ = [
     "MAX_CANDIDATES_PER_SPECIALIST",
     "ROBUST",
+    "dedup",
     "SPECIALISTS",
     "SpecialistOutcome",
     "WRONG",

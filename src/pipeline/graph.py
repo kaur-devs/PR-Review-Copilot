@@ -13,7 +13,7 @@ from typing_extensions import TypedDict
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 
-from src.agents.specialists import review as run_specialists
+from src.agents.specialists import dedup, review as run_specialists
 from src.agents.summary import summarise
 from src.agents.triage import specialists_for
 from src.agents.tools import Toolbox
@@ -116,8 +116,25 @@ async def specialists(state: ReviewState, config: RunnableConfig) -> dict:
     # merged two writers would double the findings on a resumed run.
     found = lint_findings(_resources(config)[2], state["diffs"])
 
+    # Deduplicated across both sources, not inside each. `run_specialists`
+    # already merges what two agents say about one line, but the linter's
+    # findings arrived after that and used to be appended untouched: the
+    # review of PR 7 posted five comments for three defects, because ruff
+    # and an agent each reported the mutable default on line 13 and the
+    # blocking sleep on line 21. Nothing new decides it — the same rule,
+    # over the joined list.
+    candidates, duplicates = dedup(outcome.findings + found)
+
+    trace.section(
+        "LINT",
+        f"{len(found)} from ruff"
+        + (f" · {duplicates} duplicate(s) merged" if duplicates else ""),
+    )
+    for finding in found:
+        trace.item(f"{finding.file}:{finding.line}  {finding.message}")
+
     return {
-        "candidates": outcome.findings + found,
+        "candidates": candidates,
         "turns": outcome.turns,
         "stopped_early": stopped,
     }
