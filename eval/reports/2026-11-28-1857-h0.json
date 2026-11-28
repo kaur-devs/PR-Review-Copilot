@@ -1,0 +1,110 @@
+{
+  "runs": [
+    {
+      "label": "H0 full pipeline",
+      "recall": 0.5416666666666666,
+      "precision": 0.7222222222222222,
+      "f1": 0.619047619047619,
+      "context_recall": 0.3333333333333333,
+      "model_calls": 204,
+      "errors": 0,
+      "cases": [
+        {
+          "id": "flagpole-scheduled-rollouts",
+          "matched": 7,
+          "missed": [
+            "backend/app/routers/flags.py:29 (X1 rollout_percent renamed to rollout; types.ts and FlagRow.tsx are not in the diff)",
+            "backend/app/services/segments.py:14 (X3 any() where the docstring and the README both say all)",
+            "backend/app/routers/flags.py:101 (S2 looked up by key alone, never scoped to the project)",
+            "backend/app/services/schedule.py:40 (C1/C2 the ramp applies once and compounds from the live value, so ramp_minutes never ramps)",
+            "backend/app/services/schedule.py:27 (C4 changes applied in arbitrary order, no ORDER BY apply_at)",
+            "frontend/src/api.ts:72 (C6 scheduleChange omits adminHeaders(); createFlag includes it)",
+            "backend/app/routers/flags.py:118 (CC1 apply_due_changes reads then writes with no locking)",
+            "backend/app/routers/evaluate.py:42 (P1 segment query inside the per-flag loop, N+1 on the hot path)",
+            "frontend/src/components/ScheduleBadge.tsx:28 (M2 array index as a React key on a sorted, filtered list)"
+          ],
+          "extra": [
+            "frontend/src/hooks/useSchedule.ts:9 Promise rejection from listSchedules is not caught, leading to an unhandled rejection",
+            "frontend/src/hooks/useSchedule.ts:17 Non\u2011null assertion on next schedule may throw when no future schedule exists"
+          ],
+          "context_found": [],
+          "context_missed": [
+            "frontend/src/types.ts",
+            "frontend/src/components/FlagRow.tsx",
+            "backend/app/services/segments.py",
+            "backend/app/auth.py"
+          ],
+          "model_calls": 123,
+          "seconds": 44.5,
+          "error": null
+        },
+        {
+          "id": "retriever-renamed-keys",
+          "matched": 2,
+          "missed": [],
+          "extra": [],
+          "context_found": [
+            "backend/app/routers/chat.py"
+          ],
+          "context_missed": [],
+          "model_calls": 15,
+          "seconds": 12.4,
+          "error": null
+        },
+        {
+          "id": "embedder-return-shape",
+          "matched": 0,
+          "missed": [
+            "backend/app/services/embedder.py:62 (return shape changed, breaks callers)"
+          ],
+          "extra": [
+            "backend/app/routers/repos.py:102 Calling embed_texts, which uses time.sleep, blocks the event loop in an async handler"
+          ],
+          "context_found": [
+            "backend/app/services/retriever.py"
+          ],
+          "context_missed": [
+            "backend/app/routers/repos.py"
+          ],
+          "model_calls": 24,
+          "seconds": 14.6,
+          "error": null
+        },
+        {
+          "id": "embedder-blocking-sleep",
+          "matched": 2,
+          "missed": [],
+          "extra": [],
+          "context_found": [
+            "backend/app/routers/repos.py",
+            "backend/app/services/retriever.py"
+          ],
+          "context_missed": [],
+          "model_calls": 15,
+          "seconds": 8.5,
+          "error": null
+        },
+        {
+          "id": "chunker-rename",
+          "matched": 2,
+          "missed": [
+            "backend/app/utils/file_filter.py:68 (the OSError and UnicodeDecodeError handling was silently removed)"
+          ],
+          "extra": [
+            "backend/app/services/chunker.py:61 Renamed key 'code_text' to 'content' breaks callers expecting 'code_text'",
+            "backend/app/services/chunker.py:78 Renamed key 'code_text' to 'content' breaks callers expecting 'code_text'"
+          ],
+          "context_found": [],
+          "context_missed": [
+            "backend/app/routers/repos.py",
+            "backend/app/services/retriever.py",
+            "backend/app/services/llm.py"
+          ],
+          "model_calls": 27,
+          "seconds": 102.3,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

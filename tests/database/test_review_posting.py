@@ -48,7 +48,7 @@ def make(severity="high", line=10, confidence=0.9, evidence=(), suggestion=None)
 def test_a_comment_leads_with_severity_and_category():
     body = build_comment_body(make())
 
-    assert body.startswith("**high · correctness**")
+    assert body.startswith("**High · correctness**")
 
 
 def test_a_comment_carries_the_message_and_the_reasoning():
@@ -279,7 +279,12 @@ def test_the_fence_sits_after_the_reason_and_before_the_context():
         make(suggestion="    pass", evidence=("app/service.py",))
     )
 
-    assert body.index("service.py reads") < body.index("```suggestion")
+    # Reversed from the original ordering, and on purpose. That decision
+    # put the fence after the reasoning while the reasoning was plain
+    # text. The reasoning is now folded into a <details> block, so "after
+    # the reason" would mean "below a collapsed element", which is where
+    # a one-click fix must never be. Claim, fix, then reasoning.
+    assert body.index("```suggestion") < body.index("service.py reads")
     assert body.index("```suggestion") < body.index("Related code")
 
 

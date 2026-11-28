@@ -18,7 +18,14 @@ from src.filter.repeat import drop_repeats
 from src.filter.suppress import apply as suppress
 from src.filter.suppress import suppressed_categories
 from src.github.client import GitHubClient
-from src.github.review import post_review
+from src.github.review import (
+    ALL_HELD_BACK,
+    NOT_REVIEWABLE,
+    NOTHING_FOUND,
+    NothingToSay,
+    post_quiet_review,
+    post_review,
+)
 from src.pipeline.agentic import agentic_enabled, review_pull_request_with_agents
 from src.pipeline.single_pass import SKIP_NO_MODEL, review_pull_request
 from src.webhooks.events import PullRequestEvent
@@ -102,6 +109,32 @@ async def _mark_failed(review_id: int, error_code: str) -> None:
             return
 
 
+async def _say_nothing_to_say(
+    event: PullRequestEvent, note: NothingToSay, github_client
+) -> None:
+    """Tell the pull request why no comments are coming.
+
+    A review that posts nothing is indistinguishable from one that never
+    ran, which is how the first silent review was read. So every outcome
+    leaves a trace on the pull request itself, not only in our database.
+
+    Failing to post this must never fail the review: the work is already
+    done and recorded, and the note is a courtesy. So the exception is
+    logged and swallowed, which is the opposite of how a missing inline
+    comment is treated.
+    """
+    try:
+        async with GitHubClient(event.installation_id, client=github_client) as github:
+            await post_quiet_review(
+                github, event.repo_full_name, event.pr_number, event.head_sha, note
+            )
+    except Exception:
+        logger.exception(
+            "could not post the %s note on %s#%s",
+            note.reason, event.repo_full_name, event.pr_number,
+        )
+
+
 async def _record_and_post(
     event: PullRequestEvent, review_id: int, github_client, llm_client
 ) -> None:
@@ -151,6 +184,16 @@ async def _record_and_post(
 
     if not outcome.ran:
         done(f"DONE  ·  {outcome.skipped}")
+        await _say_nothing_to_say(
+            event,
+            NothingToSay(
+                reason=NOT_REVIEWABLE,
+                files_reviewed=len(outcome.diffs),
+                skipped=len(outcome.skipped_files),
+                detail=outcome.skipped or "",
+            ),
+            github_client,
+        )
         await _status(
             review_id, expected=STATUS_PROCESSING, new=STATUS_SKIPPED
         )
@@ -202,6 +245,19 @@ async def _record_and_post(
 
     if not gate.post:
         done(f"DONE  ·  {stored} findings, none worth posting")
+        await _say_nothing_to_say(
+            event,
+            NothingToSay(
+                # Told apart on purpose. Nothing found means the code
+                # looked clean; everything held back means it did not,
+                # and a reader deserves to know which one this was.
+                reason=ALL_HELD_BACK if gate.hold else NOTHING_FOUND,
+                files_reviewed=len(outcome.diffs),
+                held=len(gate.hold),
+                skipped=len(outcome.skipped_files),
+            ),
+            github_client,
+        )
         await _status(
             review_id, expected=STATUS_PROCESSING, new=STATUS_NO_FINDINGS
         )
@@ -224,6 +280,10 @@ async def _record_and_post(
 
     if not repeated.fresh:
         done(f"DONE  ·  {len(repeated.repeats)} findings, all said already")
+        # Deliberately silent, and tested for: the earlier review's
+        # comments are already on this pull request, so the developer can
+        # see we ran. A note on every push that finds nothing new is the
+        # noise the repeat filter exists to prevent.
         await _status(
             review_id, expected=STATUS_PROCESSING, new=STATUS_ALL_REPEATS
         )
