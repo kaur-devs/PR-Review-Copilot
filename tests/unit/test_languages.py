@@ -3,6 +3,7 @@
 import pytest
 
 from src.context.languages import (
+    JAVA,
     JAVASCRIPT,
     PYTHON,
     REVIEWABLE_SUFFIXES,
@@ -203,3 +204,98 @@ def test_python_catches_what_a_grammar_would_not():
     broken = "def f():\n    pass\nreturn 1\n"
 
     assert not PYTHON.is_valid_source(broken)
+
+
+# --- Java ---
+
+BUCKET = '''package com.example.core;
+
+public class Bucket {
+    public int forUser(String key, String user) {
+        return Math.abs((key + user).hashCode()) % 10000;
+    }
+}
+'''
+
+FLAG_SERVICE = '''package com.example.flags;
+
+import com.example.core.Bucket;
+
+public class FlagService {
+    private final Bucket bucket;
+
+    public FlagService(Bucket bucket) {
+        this.bucket = bucket;
+    }
+
+    public boolean isOn(String key, String user) {
+        return bucket.forUser(key, user) < 100;
+    }
+}
+
+interface Scorer {
+    int score(String s);
+}
+
+enum Mode { ON, OFF }
+'''
+
+
+@pytest.fixture
+def java(tmp_path):
+    def write(path, text):
+        full = tmp_path / path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text(text)
+
+    write("src/main/java/com/example/core/Bucket.java", BUCKET)
+    write("src/main/java/com/example/flags/FlagService.java", FLAG_SERVICE)
+    return Snapshot(tmp_path, "o/r", "abc123")
+
+
+def test_java_reaches_its_own_grammar():
+    assert support_for("src/main/java/com/example/Foo.java") is JAVA
+
+
+def test_java_names_a_file_by_its_package_not_its_path():
+    """A Java import is an absolute package path, so the importer is
+    irrelevant — the same shape as Python, not JavaScript."""
+    targets = JAVA.import_targets(
+        "anywhere/Caller.java", "src/main/java/com/example/core/Bucket.java"
+    )
+    assert "com.example.core.Bucket" in targets
+    assert "Bucket" in targets
+
+
+def test_a_wildcard_import_names_the_package():
+    assert JAVA.normalise_import("com.example.core.*") == "com.example.core"
+    assert JAVA.normalise_import("com.example.core.Bucket") == "com.example.core.Bucket"
+
+
+def test_every_shape_of_java_definition_is_found(java):
+    found, health = symbols_in_file(
+        java, "src/main/java/com/example/flags/FlagService.java",
+        [5, 8, 12, 17, 18, 21],
+    )
+
+    assert health.ok
+    assert {(s.kind, s.qualified_name) for s in found} == {
+        ("class", "FlagService"),
+        ("constructor", "FlagService.FlagService"),
+        ("method", "FlagService.isOn"),
+        ("interface", "Scorer"),
+        # A method declared on an interface is still a method.
+        ("method", "Scorer.score"),
+        ("enum", "Mode"),
+    }
+
+
+def test_a_java_call_through_an_import_is_confirmed(java):
+    found, _ = symbols_in_file(java, "src/main/java/com/example/core/Bucket.java", [4])
+    references = find_references(
+        java, found, {"src/main/java/com/example/core/Bucket.java"}
+    )
+
+    assert [r.file for r in references] == [
+        "src/main/java/com/example/flags/FlagService.java"
+    ]

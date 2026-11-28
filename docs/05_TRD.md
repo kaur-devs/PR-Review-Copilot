@@ -64,8 +64,8 @@ to use no framework at all.
 | TR-012 | Per-model token budgets, reserved before sending | built |
 | TR-013 | Resume a review interrupted by a restart | built |
 | TR-014 | Retire a review when a newer commit arrives | built |
-| TR-015 | Multi-language parsing: Python, JS, TS, TSX | built, evaluated |
-| TR-016 | Deployment GitHub can reach | **not built** |
+| TR-015 | Multi-language parsing: Python, JS, TS, TSX, Java | built; Python/JS/TS evaluated, Java not yet |
+| TR-016 | Deployment GitHub can reach | built: Render, Neon, keep-alive ping |
 | TR-017 | Per-repository suppression from outcomes | built |
 | TR-018 | Per-repository configuration file | built |
 | TR-019 | Linter pass on changed lines, before the model | built |

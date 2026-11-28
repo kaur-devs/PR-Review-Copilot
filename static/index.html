@@ -138,9 +138,10 @@
 
   <div class="hero">
     <h1>Reviews your pull requests.<br>Posts inline findings.</h1>
-    <p class="lede">An installable GitHub App. Half the findings come from a linter and
-      cost nothing; the other half come from agents that read the surrounding code before
-      they say anything. <strong>Both halves have to survive a judge before a comment is posted.</strong></p>
+    <p class="lede">An installable GitHub App that reads Python, JavaScript, TypeScript and Java.
+      A curated linter pass catches the certain cases for nothing; agents read the
+      surrounding code for everything else.
+      <strong>Both have to survive a judge before a comment is posted.</strong></p>
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/apps/pr-review-copilot-kaur-devs/installations/new">Install on GitHub</a>
       <a class="btn btn-ghost" href="https://github.com/kaur-devs/PR-Review-Copilot">Read the source</a>
@@ -190,7 +191,7 @@
     <h2>Measured, not claimed</h2>
     <div class="stats">
       <div class="stat"><div class="n">19.0s</div><div class="k">per review</div></div>
-      <div class="stat"><div class="n">2</div><div class="k">independent reviewers</div></div>
+      <div class="stat"><div class="n">4</div><div class="k">languages</div></div>
       <div class="stat"><div class="n">9</div><div class="k">pipeline stages</div></div>
       <div class="stat"><div class="n">693</div><div class="k">tests passing</div></div>
     </div>
@@ -202,8 +203,9 @@
       <div class="half">
         <h3>The cheap half</h3>
         <p class="tight">A curated set of linter rules chosen by what they cost, not by how
-          many they catch. Deterministic, instant, and free &mdash; so the model's budget is
-          spent only on the judgements a model is needed for.</p>
+          many they catch. Deterministic, instant and free, so the model's budget goes only
+          on judgements a model is needed for. Python today, so a TypeScript review is
+          carried by the agents alone.</p>
       </div>
       <div class="half">
         <h3>The expensive half</h3>
@@ -222,7 +224,12 @@
   <section id="limits">
     <h2>What it does not do</h2>
     <ul>
-      <li><b>Python, JavaScript and TypeScript only.</b> Other files in a pull request are skipped, not guessed at.</li>
+      <li><b>Ten file types.</b> Python, JavaScript, TypeScript and Java &mdash;
+        <code>.jsx</code>, <code>.tsx</code>, <code>.mjs</code> and <code>.cjs</code>
+        included. A file in any other language is skipped rather than reviewed with
+        nothing to read around it.</li>
+      <li><b>Large files are skipped.</b> More than 500 changed lines in one file and it is
+        passed over rather than reviewed badly.</li>
       <li><b>One instance, free tier.</b> Reviews run one at a time, and a webhook arriving during a restart is lost rather than queued.</li>
       <li><b>It does not resume mid-review.</b> An interrupted review restarts from the beginning on the next boot.</li>
       <li><b>It is not a merge gate.</b> It comments; it never approves, blocks or pushes code.</li>

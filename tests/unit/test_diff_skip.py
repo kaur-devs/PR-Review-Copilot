@@ -21,7 +21,8 @@ def test_ordinary_python_files_are_reviewed():
 
 
 def test_languages_we_cannot_parse_are_skipped():
-    for path in ["styles/main.css", "data/fixtures.json", "docs/notes.rst"]:
+    for path in ["styles/main.css", "data/fixtures.json", "docs/notes.rst",
+                 "cmd/server.go", "lib.rs"]:
         decision = decide(make(path))
 
         assert decision.skip

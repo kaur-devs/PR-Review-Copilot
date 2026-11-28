@@ -112,7 +112,11 @@ def _definition_starting_on_row(
 def symbol_at_line(
     tree: Tree, source_lines: list[str], file: str, line_number: int
 ) -> Symbol | None:
-    support = support_for(file) or PYTHON
+    # Not 'or PYTHON': applying Python's definition types to another
+    # language's tree names the wrong thing, or nothing, silently.
+    support = support_for(file)
+    if support is None:
+        return None
     row = line_number - 1
     if row < 0 or row >= len(source_lines):
         return None

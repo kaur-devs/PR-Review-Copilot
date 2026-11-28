@@ -41,6 +41,13 @@ tree-sitter-python==0.25.0
 tree-sitter-javascript==0.25.0
 tree-sitter-typescript==0.23.2
 
+# Java, with the same treatment as Python and the JS family: definitions,
+# calls and imports, so an agent can look up a method and its callers.
+# CSS, SQL and Dockerfile grammars were added and then removed: they have
+# no call graph to build, so they would have been reviewed from the diff
+# alone, with no linter and no evaluation behind them.
+tree-sitter-java==0.23.5
+
 # Orchestrates the agentic review as a checkpointed state graph.
 # Pinned exactly: graphs are reported to break across minor releases, and
 # a review pipeline is not somewhere to discover that.

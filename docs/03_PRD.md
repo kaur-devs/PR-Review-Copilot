@@ -35,7 +35,7 @@ worth a developer's attention as inline comments.
 | Outcome capture | Must | built |
 | Evaluation harness | Must | built |
 | Suggested replacement lines | Should | built |
-| Multi-language review | Should | built, not evaluated |
+| Multi-language review | Should | Python, JS, TS evaluated; Java built, not evaluated |
 | Linter pass before the model | Should | built |
 | Feedback-driven suppression | Should | built |
 | Per-repository configuration | Should | built |

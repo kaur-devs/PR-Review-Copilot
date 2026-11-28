@@ -9,6 +9,7 @@ import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+import tree_sitter_java
 import tree_sitter_javascript
 import tree_sitter_python
 import tree_sitter_typescript
@@ -335,7 +336,100 @@ TSX = _javascript_family(
 )
 
 
-SUPPORTED = (PYTHON, JAVASCRIPT, TYPESCRIPT, TSX)
+@dataclass(frozen=True)
+class JavaSupport(LanguageSupport):
+    def normalise_import(self, text: str) -> str:
+        # import com.example.core.*; names the package, not a type.
+        return text[:-2] if text.endswith(".*") else text
+
+    def import_targets(self, importing_file: str, defining_file: str) -> set[str]:
+        """src/main/java/com/example/Bucket.java -> com.example.Bucket, ...
+
+        A Java import is an absolute package path, so like Python the
+        importer does not matter. Where the source root sits does, and it
+        varies by build tool, so every dotted suffix of the path is offered
+        and the matcher picks the one an import actually used.
+        """
+        parts = Path(defining_file).with_suffix("").parts
+        return {".".join(parts[index:]) for index in range(len(parts))}
+
+    def is_valid_source(self, text: str) -> bool:
+        """Whether the grammar accepts it. See JavaScriptSupport."""
+        return not self.parse(text.encode()).root_node.has_error
+
+
+_JAVA_GRAMMAR = Language(tree_sitter_java.language())
+
+_JAVA_DEFINITIONS = frozenset({
+    "class_declaration",
+    "interface_declaration",
+    "enum_declaration",
+    "record_declaration",
+    "method_declaration",
+    "constructor_declaration",
+})
+
+JAVA = JavaSupport(
+    name="java",
+    family="java",
+    suffixes=frozenset({".java"}),
+    language=_JAVA_GRAMMAR,
+    definition_types=_JAVA_DEFINITIONS,
+    kind_by_type={
+        "class_declaration": "class",
+        "interface_declaration": "interface",
+        "enum_declaration": "enum",
+        "record_declaration": "record",
+        "method_declaration": "method",
+        "constructor_declaration": "constructor",
+    },
+    import_node_types=frozenset({"import_declaration", "scoped_identifier"}),
+    # !object excludes bucket.forUser(...), which attribute_calls handles.
+    calls=Query(
+        _JAVA_GRAMMAR, "(method_invocation !object name: (identifier) @name) @call"
+    ),
+    attribute_calls=Query(
+        _JAVA_GRAMMAR,
+        "(method_invocation object: (identifier) @object"
+        "                   name: (identifier) @name) @call",
+    ),
+    identifiers=Query(_JAVA_GRAMMAR, "(identifier) @name"),
+    indexable=Query(
+        _JAVA_GRAMMAR,
+        """
+        (class_declaration name: (identifier) @definition)
+        (interface_declaration name: (identifier) @definition)
+        (enum_declaration name: (identifier) @definition)
+        (record_declaration name: (identifier) @definition)
+        (method_declaration name: (identifier) @definition)
+        (constructor_declaration name: (identifier) @definition)
+        (variable_declarator name: (identifier) @definition)
+        (method_invocation name: (identifier) @call)
+        (field_access field: (identifier) @property)
+        (formal_parameter name: (identifier) @argument)
+        """,
+    ),
+    imports=Query(
+        _JAVA_GRAMMAR,
+        """
+        (import_declaration (scoped_identifier) @module_only (asterisk))
+
+        (import_declaration
+          (scoped_identifier name: (identifier) @imported) @module)
+        """,
+        # Two known gaps, both failing towards silence rather than a wrong
+        # claim. A wildcard import also matches the second pattern, so
+        # "import com.example.core.*" reads as importing a name "core" --
+        # harmless unless a class is literally named that, which Java
+        # casing makes all but impossible. And "import static
+        # com.example.U.helper" names a member, not a file, so it will not
+        # match any module and the reference drops to a lower confidence
+        # instead of being confirmed.
+    ),
+)
+
+
+SUPPORTED = (PYTHON, JAVASCRIPT, TYPESCRIPT, TSX, JAVA)
 
 REVIEWABLE_SUFFIXES = frozenset(
     suffix for support in SUPPORTED for suffix in support.suffixes

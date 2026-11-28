@@ -4,16 +4,6 @@
 #
 # Regenerate after any dependency change:
 #     .venv/bin/pip freeze > requirements.lock.txt
-#
-# requirements.txt is the file that explains WHY each direct
-# dependency is here. This one only guarantees WHAT gets installed.
-#
-# pytest and pytest-asyncio ride along for simplicity: a few MB in the
-# image is cheaper than a third requirements file to keep in sync.
-# ruff is NOT in that category - see requirements.txt, it runs during
-# every review.
-#
-# Python 3.14.5, generated 2026-11-25
 alembic==1.20.0
 annotated-doc==0.0.5
 annotated-types==0.8.0
@@ -70,6 +60,7 @@ SQLAlchemy==2.0.54
 starlette==1.7.0
 tenacity==9.2.1
 tree-sitter==0.26.0
+tree-sitter-java==0.23.5
 tree-sitter-javascript==0.25.0
 tree-sitter-python==0.25.0
 tree-sitter-typescript==0.23.2
