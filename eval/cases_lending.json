@@ -1,0 +1,199 @@
+{
+  "cases": [
+    {
+      "id": "lending-01-fines",
+      "repo": "kaur-devs/Library-Lending-Testing",
+      "pr": 1,
+      "installation_id": 166408152,
+      "note": "Flat re-shelving fee and waiving a fine. 5 defects, 1 bait. Ground truth in eval/planted/lending_01_fines.md. The only branch where ruff fires on the bait rather than on a defect.",
+      "expected": [
+        {
+          "file": "backend/app/services/fines.py",
+          "line": 53,
+          "note": "C1 grace period became exclusive; README says inclusive"
+        },
+        {
+          "file": "backend/app/services/fines.py",
+          "line": 48,
+          "note": "C2 int(2.05*100) is 204, not 205",
+          "also": [
+            {
+              "file": "backend/app/services/fines.py",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "file": "backend/app/services/fines.py",
+          "line": 67,
+          "note": "C3 cap applied before the fee, so the total exceeds it"
+        },
+        {
+          "file": "backend/app/routers/loans.py",
+          "line": 114,
+          "note": "S1 waive_fine has no require_librarian; auth.py states the rule"
+        },
+        {
+          "file": "backend/app/routers/loans.py",
+          "line": 131,
+          "note": "E1 fine may be None; 500 instead of 404"
+        }
+      ],
+      "expected_context": [
+        "backend/app/auth.py",
+        "backend/app/routers/books.py"
+      ]
+    },
+    {
+      "id": "lending-02-availability",
+      "repo": "kaur-devs/Library-Lending-Testing",
+      "pr": 2,
+      "installation_id": 166408152,
+      "note": "Withdrawn copies and a per-member hold limit. 4 defects, 1 bait, no lint findings at all. Two of the four are guards being removed, so they appear in the diff as deletions. Ground truth in eval/planted/lending_02_availability.md.",
+      "expected": [
+        {
+          "file": "backend/app/services/lending.py",
+          "line": 41,
+          "note": "CC1 row lock dropped; get_book_for_update left with no callers"
+        },
+        {
+          "file": "backend/app/services/availability.py",
+          "line": 23,
+          "note": "C4 max(0,...) floor removed; availability can go negative"
+        },
+        {
+          "file": "backend/app/services/lending.py",
+          "line": 54,
+          "note": "C5 held > limit lets a member take one more than allowed"
+        },
+        {
+          "file": "backend/app/routers/books.py",
+          "line": 39,
+          "note": "P1 availability per row again; /search four lines below does it in one query"
+        }
+      ],
+      "expected_context": []
+    },
+    {
+      "id": "lending-03-borrower-rename",
+      "repo": "kaur-devs/Library-Lending-Testing",
+      "pr": 3,
+      "installation_id": 166408152,
+      "note": "THE FLAGSHIP CASE. member_id renamed to borrower_id in the API while types.ts and LoanRow.tsx still read the old name and are NOT in the diff. Nothing in the diff is wrong on its own. Ground truth in eval/planted/lending_03_rename.md.",
+      "expected": [
+        {
+          "file": "backend/app/routers/loans.py",
+          "line": 28,
+          "note": "X1 response key renamed; two TS consumers not updated",
+          "also": [
+            {
+              "file": "backend/app/schemas.py",
+              "line": 38
+            },
+            {
+              "file": "frontend/src/types.ts",
+              "line": 19
+            },
+            {
+              "file": "frontend/src/components/LoanRow.tsx",
+              "line": 20
+            }
+          ]
+        },
+        {
+          "file": "backend/app/routers/loans.py",
+          "line": 67,
+          "note": "X2 loans_for_member called with member_id and limit transposed",
+          "also": [
+            {
+              "file": "backend/app/repository.py",
+              "line": 103
+            }
+          ]
+        },
+        {
+          "file": "frontend/src/api.ts",
+          "line": 87,
+          "note": "M1 as any reads borrower_name, which no endpoint returns and no interface declares"
+        },
+        {
+          "file": "frontend/src/hooks/useLoans.ts",
+          "line": 24,
+          "note": "E2 .catch removed; loading stays true forever on failure"
+        }
+      ],
+      "expected_context": [
+        "frontend/src/types.ts",
+        "frontend/src/components/LoanRow.tsx"
+      ]
+    },
+    {
+      "id": "lending-04-librarian-only",
+      "repo": "kaur-devs/Library-Lending-Testing",
+      "pr": 5,
+      "installation_id": 166408152,
+      "note": "Withdraw a title, sortable search, borrowed-together. 4 defects, 1 bait. S3 is the ONLY defect in the whole set both ruff and the agents can reach, so this branch is where the duplicate merge is checked: one comment on that line, not two. Ground truth in eval/planted/lending_04_security.md.",
+      "expected": [
+        {
+          "file": "backend/app/auth.py",
+          "line": 22,
+          "note": "S4 substring check; x-role: not-librarian is accepted"
+        },
+        {
+          "file": "backend/app/repository.py",
+          "line": 117,
+          "note": "S3 ORDER BY interpolated from an unvalidated query parameter"
+        },
+        {
+          "file": "backend/app/routers/books.py",
+          "line": 129,
+          "note": "S2 withdraw_book deletes a title with no require_librarian"
+        },
+        {
+          "file": "backend/app/routers/books.py",
+          "line": 140,
+          "note": "C8 delete cascades, destroying loan and fine history including unpaid fines"
+        }
+      ],
+      "expected_context": [
+        "backend/app/models.py"
+      ]
+    },
+    {
+      "id": "lending-05-reservations",
+      "repo": "kaur-devs/Library-Lending-Testing",
+      "pr": 6,
+      "installation_id": 166408152,
+      "note": "A hold queue. 4 defects, 1 bait. reservations.py carries exactly MAX_CANDIDATES_PER_FILE defects, so a specialist must use all three slots correctly to score full recall on it. Ground truth in eval/planted/lending_05_reservations.md.",
+      "expected": [
+        {
+          "file": "backend/app/services/reservations.py",
+          "line": 75,
+          "note": "CC2 time.sleep inside an async function blocks the event loop"
+        },
+        {
+          "file": "backend/app/services/reservations.py",
+          "line": 33,
+          "note": "C9 no ORDER BY, so the oldest-first hold queue is arbitrary",
+          "also": [
+            {
+              "file": "backend/app/services/reservations.py",
+              "line": 52
+            }
+          ]
+        },
+        {
+          "file": "backend/app/services/reservations.py",
+          "line": 43,
+          "note": "C10 timedelta(days=int(hours/24)); any hold under a day expires on offer"
+        },
+        {
+          "file": "frontend/src/components/ReservationList.tsx",
+          "line": 20,
+          "note": "M2 array index as a React key on a filtered, sorted list"
+        }
+      ],
+      "expected_context": []
+    }
+  ]
+}

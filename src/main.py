@@ -59,18 +59,37 @@ async def lifespan(app: FastAPI):
     logger.info("shutting down")
 
 
-app = FastAPI(title="PR Review Copilot", version="0.1.0", lifespan=lifespan)
+# /docs is the written documentation, so the generated API reference moves
+# to /api. Keeping it is deliberate: the surface is four endpoints and the
+# only one anybody may call requires a valid signature, so a browsable
+# index discloses nothing. Redoc is off because one reference is enough.
+app = FastAPI(
+    title="PR Review Copilot",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url="/api",
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
+)
 app.include_router(webhook_router)
 
 
-# Beside src/, so it resolves the same from the repo root and from /app.
-LANDING_PAGE = Path(__file__).resolve().parent.parent / "static" / "index.html"
+# Beside src/, so they resolve the same from the repo root and from /app.
+STATIC = Path(__file__).resolve().parent.parent / "static"
+LANDING_PAGE = STATIC / "index.html"
+DOCS_PAGE = STATIC / "docs.html"
 
 
 @app.get("/", include_in_schema=False)
 async def home() -> FileResponse:
     """The page a person gets. Everything else here is for machines."""
     return FileResponse(LANDING_PAGE)
+
+
+@app.get("/docs", include_in_schema=False)
+async def documentation() -> FileResponse:
+    """How the service is built, for a person who wants the reasoning."""
+    return FileResponse(DOCS_PAGE)
 
 
 @app.get("/health")

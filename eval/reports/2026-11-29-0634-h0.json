@@ -1,0 +1,99 @@
+{
+  "runs": [
+    {
+      "label": "H0 full pipeline",
+      "recall": 0.5238095238095238,
+      "precision": 0.7333333333333333,
+      "f1": 0.611111111111111,
+      "context_recall": 0.0,
+      "model_calls": 248,
+      "errors": 0,
+      "cases": [
+        {
+          "id": "lending-01-fines",
+          "matched": 1,
+          "missed": [
+            "backend/app/services/fines.py:53 (C1 grace period became exclusive; README says inclusive)",
+            "backend/app/services/fines.py:48 (C2 int(2.05*100) is 204, not 205)",
+            "backend/app/services/fines.py:67 (C3 cap applied before the fee, so the total exceeds it)",
+            "backend/app/routers/loans.py:114 (S1 waive_fine has no require_librarian; auth.py states the rule)"
+          ],
+          "extra": [],
+          "context_found": [],
+          "context_missed": [
+            "backend/app/auth.py",
+            "backend/app/routers/books.py"
+          ],
+          "model_calls": 46,
+          "seconds": 22.6,
+          "error": null
+        },
+        {
+          "id": "lending-02-availability",
+          "matched": 2,
+          "missed": [
+            "backend/app/services/lending.py:54 (C5 held > limit lets a member take one more than allowed)",
+            "backend/app/routers/books.py:39 (P1 availability per row again; /search four lines below does it in one query)"
+          ],
+          "extra": [],
+          "context_found": [],
+          "context_missed": [],
+          "model_calls": 56,
+          "seconds": 36.0,
+          "error": null
+        },
+        {
+          "id": "lending-03-borrower-rename",
+          "matched": 3,
+          "missed": [
+            "frontend/src/api.ts:87 (M1 as any reads borrower_name, which no endpoint returns and no interface declares)"
+          ],
+          "extra": [
+            "backend/app/schemas.py:38 Uses loan.member_id which no longer exists in LoanOut schema (breaks frontend/src/components/LoanRow.tsx:20)"
+          ],
+          "context_found": [],
+          "context_missed": [
+            "frontend/src/types.ts",
+            "frontend/src/components/LoanRow.tsx"
+          ],
+          "model_calls": 59,
+          "seconds": 116.7,
+          "error": null
+        },
+        {
+          "id": "lending-04-librarian-only",
+          "matched": 3,
+          "missed": [
+            "backend/app/routers/books.py:140 (C8 delete cascades, destroying loan and fine history including unpaid fines)"
+          ],
+          "extra": [
+            "backend/app/routers/books.py:108 search_sorted endpoint forwards unvalidated sort_by to raw SQL, enabling SQL injection.",
+            "backend/app/routers/books.py:104 New API endpoints are added without any test coverage.",
+            "backend/app/repository.py:106 New function search_books_sorted is not covered by any tests"
+          ],
+          "context_found": [],
+          "context_missed": [
+            "backend/app/models.py"
+          ],
+          "model_calls": 52,
+          "seconds": 24.6,
+          "error": null
+        },
+        {
+          "id": "lending-05-reservations",
+          "matched": 2,
+          "missed": [
+            "backend/app/services/reservations.py:33 (C9 no ORDER BY, so the oldest-first hold queue is arbitrary)",
+            "frontend/src/components/ReservationList.tsx:20 (M2 array index as a React key on a filtered, sorted list)"
+          ],
+          "extra": [],
+          "context_found": [],
+          "context_missed": [],
+          "model_calls": 35,
+          "seconds": 22.1,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

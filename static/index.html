@@ -27,15 +27,25 @@
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 0.92em; }
 
-  header { border-bottom: 1px solid var(--line); }
+  header {
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10;
+    background: rgba(11, 12, 14, 0.86); backdrop-filter: blur(10px);
+  }
   header .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
   .logo { font-family: var(--mono); font-weight: 600; letter-spacing: -0.3px; }
   .logo b { color: var(--accent); }
   header nav { margin-left: auto; display: flex; gap: 20px; font-size: 14px; }
   header nav a { color: var(--muted); }
+  header nav a:hover { color: var(--ink); text-decoration: none; }
 
-  .hero { padding: 72px 0 8px; }
+  /* a faint glow behind the hero, so the top is not flat black */
+  .hero-bg {
+    position: absolute; top: 0; left: 0; right: 0; height: 520px; pointer-events: none;
+    background: radial-gradient(60% 100% at 50% 0%, rgba(240, 180, 41, 0.07), transparent 70%);
+  }
+  .hero { padding: 76px 0 8px; position: relative; }
   h1 {
     font-family: var(--mono); font-size: clamp(28px, 5.2vw, 42px);
     line-height: 1.15; letter-spacing: -1px; margin: 0 0 18px; font-weight: 600;
@@ -47,6 +57,7 @@
   .btn {
     display: inline-block; padding: 11px 20px; border-radius: 7px;
     font-size: 15px; font-weight: 500; border: 1px solid transparent;
+    transition: background .15s ease, border-color .15s ease;
   }
   .btn-primary { background: var(--accent); color: #1a1205; }
   .btn-primary:hover { background: #ffc53d; text-decoration: none; }
@@ -59,6 +70,7 @@
     font-family: var(--mono); font-size: 13px; text-transform: uppercase;
     letter-spacing: 1.4px; color: var(--dim); font-weight: 600; margin: 0 0 22px;
   }
+  h2 .num { color: var(--accent); margin-right: 10px; }
   h3 { font-size: 17px; margin: 0 0 8px; font-weight: 600; }
   p { margin: 0 0 16px; color: var(--muted); }
   p.tight { margin-bottom: 0; }
@@ -96,8 +108,25 @@
   .stat .n { font-family: var(--mono); font-size: 26px; color: var(--accent); letter-spacing: -1px; }
   .stat .k { font-size: 12px; color: var(--dim); margin-top: 2px; }
 
+  /* what it catches */
+  .catches { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .catch {
+    display: grid; grid-template-columns: 190px 1fr; gap: 18px;
+    padding: 16px; border-bottom: 1px solid var(--line); background: var(--panel);
+    transition: background .15s ease;
+  }
+  .catch:last-child { border-bottom: 0; }
+  .catch:hover { background: #171a1f; }
+  .catch .kind { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .catch .kind span { display: block; font-family: var(--mono); font-size: 11px;
+                      color: var(--dim); font-weight: 400; letter-spacing: 0.4px; margin-top: 2px; }
+  .catch .ex { font-size: 14px; color: var(--muted); }
+  .catch .ex code { color: var(--ink); }
+
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .half { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .half { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px;
+          transition: border-color .15s ease; }
+  .half:hover { border-color: #31353d; }
 
   .flow { font-family: var(--mono); font-size: 13px; color: var(--muted);
           background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
@@ -115,6 +144,7 @@
   @media (max-width: 640px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
     .halves { grid-template-columns: 1fr; }
+    .catch { grid-template-columns: 1fr; gap: 6px; }
     .hero { padding-top: 48px; }
     header nav a:not(:last-child) { display: none; }
   }
@@ -122,13 +152,16 @@
 </head>
 <body>
 
+<div class="hero-bg"></div>
+
 <header>
   <div class="wrap">
     <span class="logo">PR Review <b>Copilot</b></span>
     <nav>
-      <a href="#review">The output</a>
+      <a href="#review">Output</a>
+      <a href="#catches">What it catches</a>
       <a href="#how">How it works</a>
-      <a href="#limits">Limits</a>
+      <a href="/docs">Docs</a>
       <a href="https://github.com/kaur-devs/PR-Review-Copilot">Source</a>
     </nav>
   </div>
@@ -144,13 +177,13 @@
       <strong>Both have to survive a judge before a comment is posted.</strong></p>
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/apps/pr-review-copilot-kaur-devs/installations/new">Install on GitHub</a>
-      <a class="btn btn-ghost" href="https://github.com/kaur-devs/PR-Review-Copilot">Read the source</a>
+      <a class="btn btn-ghost" href="/docs">How it is built</a>
     </div>
     <p class="note">Free. Pick the repositories it can see; it only reads pull requests you open after that.</p>
   </div>
 
   <section id="review" style="border-top:0; padding-top:0;">
-    <h2>What it actually said, on a real pull request</h2>
+    <h2><span class="num">01</span>What it actually said, on a real pull request</h2>
     <div class="review">
       <div class="review-head">
         <span class="bot">PR</span>
@@ -177,28 +210,60 @@
         <div class="msg">Async functions should not call <code>time.sleep</code><span class="tag lint">ruff</span></div>
         <div class="why">ruff ASYNC251, on a line this pull request changed</div>
       </div>
-
-      <div class="c">
-        <div class="loc"><b>backend/app/services/quota.py</b>:21</div>
-        <div class="msg">Blocking call time.sleep used in async function<span class="tag agent">agent</span></div>
-        <div class="why">wait_for_window is async but calls time.sleep, blocking the event loop instead of awaiting</div>
-      </div>
     </div>
     <p class="note" style="margin-top:14px">Verbatim, from the run on 26 November 2026. The pull request is public &mdash; go and check it.</p>
   </section>
 
-  <section>
-    <h2>Measured, not claimed</h2>
-    <div class="stats">
-      <div class="stat"><div class="n">19.0s</div><div class="k">per review</div></div>
-      <div class="stat"><div class="n">4</div><div class="k">languages</div></div>
-      <div class="stat"><div class="n">9</div><div class="k">pipeline stages</div></div>
-      <div class="stat"><div class="n">693</div><div class="k">tests passing</div></div>
+  <section id="catches">
+    <h2><span class="num">02</span>What it catches</h2>
+    <p>Every row below is a comment it actually posted, on a repository it had never seen before.</p>
+    <div class="catches">
+      <div class="catch">
+        <div class="kind">Cross-file breakage<span>the flagship case</span></div>
+        <div class="ex">A field renamed from <code>copies_available</code> to <code>available</code>, while
+          <code>types.ts</code> and <code>api.ts</code> still read the old name &mdash; neither file in the pull request.</div>
+      </div>
+      <div class="catch">
+        <div class="kind">Race conditions<span>concurrency</span></div>
+        <div class="ex">A row lock removed from the borrowing path, so two requests for the last copy
+          could both read &ldquo;one free&rdquo; and both succeed.</div>
+      </div>
+      <div class="catch">
+        <div class="kind">Broken authorisation<span>security</span></div>
+        <div class="ex">A role check written with <code>in</code> instead of <code>==</code>, so a caller
+          sending <code>not-librarian</code> was accepted as a librarian.</div>
+      </div>
+      <div class="catch">
+        <div class="kind">Unit arithmetic<span>correctness</span></div>
+        <div class="ex">A hold expiry computed as <code>timedelta(days=int(hours / 24))</code>, so
+          anything shorter than a day expired the moment it was offered.</div>
+      </div>
+      <div class="catch">
+        <div class="kind">Injection<span>security</span></div>
+        <div class="ex">An unvalidated query parameter interpolated straight into an
+          <code>ORDER BY</code> clause.</div>
+      </div>
     </div>
   </section>
 
+  <section>
+    <h2><span class="num">03</span>Measured, not claimed</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">21</div><div class="k">defects labelled in advance</div></div>
+      <div class="stat"><div class="n">4/4</div><div class="k">traps correctly ignored</div></div>
+      <div class="stat"><div class="n">5</div><div class="k">languages parsed</div></div>
+      <div class="stat"><div class="n">701</div><div class="k">tests passing</div></div>
+    </div>
+    <p style="margin-top:20px">Every tool in this space advertises how much it finds. None publishes how
+      often it is wrong. So this one is scored against a set of defects planted and written down
+      <strong style="color:var(--ink);font-weight:500">before any review ran</strong>, in a codebase it
+      had never seen &mdash; alongside four pieces of correct but suspicious code, planted to see whether
+      it would flag something that was fine. It left all four alone, in two independent runs.</p>
+    <p class="tight"><a href="/docs#evaluation">How the evaluation works &rarr;</a></p>
+  </section>
+
   <section id="how">
-    <h2>How it works</h2>
+    <h2><span class="num">04</span>How it works</h2>
     <div class="halves">
       <div class="half">
         <h3>The cheap half</h3>
@@ -218,11 +283,12 @@
                                      │          ├─→ judge → gate → post
                                      └─ <b>agents</b> ─┘</div>
     <p class="note" style="margin-top:14px">A finding is dropped if the judge cannot confirm it, if the
-      severity is too low to be worth a comment, or if this repository has shown it does not act on that kind of finding.</p>
+      severity is too low to be worth a comment, or if this repository has shown it does not act on that kind of finding.
+      <a href="/docs#pipeline">The pipeline in full &rarr;</a></p>
   </section>
 
   <section id="limits">
-    <h2>What it does not do</h2>
+    <h2><span class="num">05</span>What it does not do</h2>
     <ul>
       <li><b>Ten file types.</b> Python, JavaScript, TypeScript and Java &mdash;
         <code>.jsx</code>, <code>.tsx</code>, <code>.mjs</code> and <code>.cjs</code>
@@ -237,10 +303,11 @@
   </section>
 
   <section>
-    <h2>Install it</h2>
+    <h2><span class="num">06</span>Install it</h2>
     <p>Pick the repositories it can see. Open a pull request. It comments within about half a minute.</p>
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/apps/pr-review-copilot-kaur-devs/installations/new">Install on GitHub</a>
+      <a class="btn btn-ghost" href="/docs">Read the architecture</a>
     </div>
   </section>
 
@@ -249,9 +316,10 @@
 <footer>
   <div class="wrap">
     <span>Built by <a href="https://github.com/kaur-devs">kaur-devs</a></span>
-    <span class="sp"><a href="https://github.com/kaur-devs/PR-Review-Copilot">Source</a></span>
+    <span class="sp"><a href="/docs">Documentation</a></span>
+    <span><a href="/api">API reference</a></span>
+    <span><a href="https://github.com/kaur-devs/PR-Review-Copilot">Source</a></span>
     <span><a href="/health">Status</a></span>
-    <span><a href="/docs">API</a></span>
   </div>
 </footer>
 
