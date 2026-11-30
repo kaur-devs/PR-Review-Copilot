@@ -94,12 +94,6 @@ async def judge_findings(
     provider: LLMProvider | None = None,
 ) -> JudgeResult:
     """Ask a second model whether each finding is really supported.
-
-    A different model from the one that generated them, because a model asked
-    to check its own work mostly agrees with itself.
-
-    Fails open: if the judge errors or answers unusably, every finding is
-    kept. Silently discarding real findings is worse than keeping a weak one.
     """
     if not findings:
         return JudgeResult(ran=False)

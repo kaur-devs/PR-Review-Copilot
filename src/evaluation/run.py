@@ -57,10 +57,6 @@ async def _event_for(case: Case) -> PullRequestEvent:
 
 async def run_case(case: Case) -> CaseScore:
     """Score one pull request through whichever pipeline is switched on.
-
-    This used to call the single-pass reviewer unconditionally, so the
-    harness measured a pipeline the service had stopped using. Every
-    number it produced described the wrong system.
     """
     review = (
         review_pull_request_with_agents

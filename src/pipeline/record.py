@@ -50,18 +50,6 @@ ERROR_POST_FAILED = "COMMENT_POST_FAILED"
 async def process_pull_request(
     event: PullRequestEvent, review_id: int, *, github_client=None, llm_client=None
 ) -> None:
-    """Review one pull request and post what it found.
-
-    The database is touched in short bursts, never held open across the
-    review itself. A review spends most of its time waiting on a rate
-    limit — ten minutes is ordinary on a free tier — and a connection left
-    idle that long is closed by the provider underneath us. The first real
-    run ended exactly there: three verified findings, a written summary,
-    and `connection is closed` on the final UPDATE, so nothing was posted.
-
-    A transaction is not a place to keep state while waiting for someone
-    else's network.
-    """
     async with get_session_factory()() as session:
         await start_attempt(session, review_id)
 
@@ -90,13 +78,6 @@ async def _status(review_id: int, *, expected: str, new: str, **extra) -> bool:
 
 
 async def _mark_failed(review_id: int, error_code: str) -> None:
-    """Record a failure, whichever status the review died in.
-
-    Its own session, because the one that raised may be the reason: a
-    session holding a broken connection refuses every further statement
-    with PendingRollbackError, which is how the first real failure lost
-    both the review and the record of why.
-    """
     for expected in (STATUS_PROCESSING, STATUS_POSTING):
         try:
             if await _status(
@@ -112,17 +93,6 @@ async def _mark_failed(review_id: int, error_code: str) -> None:
 async def _say_nothing_to_say(
     event: PullRequestEvent, note: NothingToSay, github_client
 ) -> None:
-    """Tell the pull request why no comments are coming.
-
-    A review that posts nothing is indistinguishable from one that never
-    ran, which is how the first silent review was read. So every outcome
-    leaves a trace on the pull request itself, not only in our database.
-
-    Failing to post this must never fail the review: the work is already
-    done and recorded, and the note is a courtesy. So the exception is
-    logged and swallowed, which is the opposite of how a missing inline
-    comment is treated.
-    """
     try:
         async with GitHubClient(event.installation_id, client=github_client) as github:
             await post_quiet_review(

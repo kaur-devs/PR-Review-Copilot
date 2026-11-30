@@ -74,14 +74,6 @@ def split_into_requests(
     limit: int | None = None,
 ) -> list[list[FileDiff]]:
     """Group files so each request fits inside the token window.
-
-    Measured on the real prompt text rather than a file count, because one
-    file with many changed symbols is worth several small ones. A file too
-    large on its own still goes out alone: the request may be refused, but
-    only that file falls back instead of every file.
-
-    The limit is read here rather than taken as a default argument, because a
-    default is bound once when the module loads and could not then be changed.
     """
     if limit is None:
         limit = MAX_PROMPT_CHARACTERS

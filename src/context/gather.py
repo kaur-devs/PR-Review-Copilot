@@ -43,12 +43,6 @@ async def gather_context(
     client=None,
     snapshot: Snapshot | None = None,
 ) -> ContextBundle:
-    """Find the code elsewhere in the repository that uses what changed.
-
-    A caller that already has the snapshot open passes it in. The agents
-    need it open for as long as they are looking, and downloading and
-    extracting the same commit twice is pure waste.
-    """
     if not context_enabled():
         logger.info("connected-file context is switched off")
         return ContextBundle()

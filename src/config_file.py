@@ -1,21 +1,3 @@
-"""Per-repository settings, read from the repository itself.
-
-The product requirements have said since the beginning that low-severity
-findings are hidden "unless explicitly requested", and there has been no
-way to request them: one global set of thresholds applied to every
-repository the App was installed on. TR-018 has read "not built"
-alongside it.
-
-The file lives in the repository under review, so the people whose pull
-requests are being commented on own the settings, and the settings
-arrive with the snapshot that is already being downloaded. No extra
-request, and a branch can change them.
-
-Every field is optional and a broken file is ignored with a warning: a
-reviewer that refuses to review because somebody mistyped a threshold is
-worse than one using defaults.
-"""
-
 from __future__ import annotations
 
 import logging

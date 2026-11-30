@@ -1,9 +1,4 @@
 """Fetching a pull request and deciding whether it is worth reviewing.
-
-Both pipelines start here and used to start here separately, with the same
-twenty lines written twice. The agentic one had quietly lost the diff trace
-and the TRUNCATED BY GITHUB warning along the way, which is what a second
-copy does rather than what it is for.
 """
 
 from __future__ import annotations
@@ -21,11 +16,6 @@ SKIP_NOTHING_TO_REVIEW = "nothing worth reviewing"
 
 
 async def collect_diffs(event: PullRequestEvent, outcome, *, github_client) -> bool:
-    """Fill in the diffs and skipped files. False if there is nothing to review.
-
-    `outcome` is filled in rather than returned so both pipelines keep
-    owning their own ReviewOutcome, including the timing they started.
-    """
     async with GitHubClient(event.installation_id, client=github_client) as github:
         file_set = await fetch_changed_files(
             github, event.repo_full_name, event.pr_number

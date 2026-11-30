@@ -112,17 +112,8 @@ async def specialists(state: ReviewState, config: RunnableConfig) -> dict:
     )
 
     # The linter runs here rather than as its own node so that the one
-    # list of candidates is still written by one node: a reducer that
-    # merged two writers would double the findings on a resumed run.
     found = lint_findings(_resources(config)[2], state["diffs"])
 
-    # Deduplicated across both sources, not inside each. `run_specialists`
-    # already merges what two agents say about one line, but the linter's
-    # findings arrived after that and used to be appended untouched: the
-    # review of PR 7 posted five comments for three defects, because ruff
-    # and an agent each reported the mutable default on line 13 and the
-    # blocking sleep on line 21. Nothing new decides it — the same rule,
-    # over the joined list.
     candidates, duplicates = dedup(outcome.findings + found)
 
     trace.section(
@@ -141,12 +132,6 @@ async def specialists(state: ReviewState, config: RunnableConfig) -> dict:
 
 
 def lint_findings(toolbox, diffs) -> list[Finding]:
-    """What a linter can settle without spending a token.
-
-    Deterministic, so it carries the same confidence every time and goes
-    through the same gates and the same verifier as anything the model
-    says. Nothing here is trusted more for being mechanical.
-    """
     root = getattr(getattr(toolbox, "snapshot", None), "root", None)
     if root is None:
         return []
@@ -159,12 +144,6 @@ def lint_findings(toolbox, diffs) -> list[Finding]:
 
 
 def repeats(state: ReviewState) -> dict:
-    """Drop what was already said, before anything is spent verifying it.
-
-    This runs before the gates and before the verifier. A second push
-    that finds the same problems should cost the specialists only, not a
-    full verification pass to discover there is nothing new to say.
-    """
     candidates = state.get("candidates", [])
     already = state.get("already_said", [])
 
@@ -245,12 +224,6 @@ def confidence(state: ReviewState, config: RunnableConfig) -> dict:
 
 
 async def summary(state: ReviewState, config: RunnableConfig) -> dict:
-    """The opening comment, written only when there is a comment to open.
-
-    Nothing is posted when the gates keep nothing, so a summary written
-    then is a model call whose output no one ever sees. On a free tier
-    that is a real share of the day spent on silent reviews.
-    """
     if not state.get("to_post"):
         return {"summary": ""}
 

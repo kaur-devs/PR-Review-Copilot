@@ -1,10 +1,3 @@
-"""The address GitHub sends events to.
-
-GitHub gives us ten seconds to reply and never tries again if we fail. So this
-does as little as possible: check the message is genuine, decide whether we
-care, and reply. The actual review starts afterwards, once the reply has
-already been sent.
-"""
 
 from __future__ import annotations
 
@@ -40,12 +33,6 @@ DELIVERY_HEADER = "X-GitHub-Delivery"  # a unique id for this message
 
 
 def accepted(status: str, **extra: object) -> JSONResponse:
-    """Reply 200 with a short explanation of what we did.
-
-    Every genuine delivery gets a 200, even ones we ignored. GitHub treats any
-    other status as a failed delivery, so saying "this was a duplicate" with an
-    error code would make correct behaviour look broken.
-    """
     return JSONResponse(status_code=200, content={"status": status, **extra})
 
 

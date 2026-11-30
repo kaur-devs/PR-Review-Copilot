@@ -36,11 +36,6 @@ REFRESH_WHEN_UNDER = timedelta(minutes=5)
 
 
 def build_app_jwt() -> str:
-    """Make the short note that proves we are this App.
-
-    Signed with RS256, which means "signed with our private key in a way
-    anyone can verify using the matching public key GitHub already has".
-    """
     settings = get_settings()
     now = int(time.time())
 
@@ -78,11 +73,6 @@ def clear_token_cache() -> None:
 async def fetch_installation_token(
     installation_id: int, *, client: httpx.AsyncClient | None = None
 ) -> InstallationToken:
-    """Ask GitHub for a fresh token for one installation.
-
-    The client argument exists so tests can pass a fake one. In normal use it
-    is left out and we make our own.
-    """
     url = f"{GITHUB_API}/app/installations/{installation_id}/access_tokens"
     headers = {**API_HEADERS, "Authorization": f"Bearer {build_app_jwt()}"}
 

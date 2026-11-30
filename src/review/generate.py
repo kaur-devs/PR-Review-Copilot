@@ -23,12 +23,6 @@ SKIP_KINDS = frozenset({"docs"})
 
 
 def read_suggestion(value: object) -> str | None:
-    """The replacement text, or None when there is nothing usable.
-
-    Deliberately not stripped the way a message is. Leading whitespace is the
-    indentation GitHub will paste into the file, so losing it produces code
-    that does not compile. Only trailing blank lines go.
-    """
     if not isinstance(value, str):
         return None
 
@@ -58,18 +52,6 @@ def reanchor(
     entry: dict, diffs_by_file: dict[str, FileDiff]
 ) -> tuple[str, int, str] | None:
     """Move a finding about an untouched file onto the change that caused it.
-
-    The agentic reviewer can see further than GitHub lets us point. On
-    the first real run an agent reported that `chat.py:86` reads keys
-    `retrieve_context` no longer returns — a genuine cross-file break, in
-    a file the pull request never touched — and it was thrown away,
-    because a comment can only be anchored to a changed line.
-
-    Dropping it is the wrong answer: that finding is the whole reason for
-    running agents. Instead it is anchored on the changed line that
-    caused the problem, and the place it breaks is named in the message,
-    which is also where a reader wants the comment to appear.
-
     Returns the new (file, line, note), or None if nothing in the diff
     can be tied to it.
     """
@@ -101,15 +83,6 @@ def read_finding(
     allow_reanchor: bool = False,
 ) -> tuple[Finding | None, str]:
     """Turn one entry from a model into a Finding, or say why not.
-
-    Shared with the specialist agents, which produce the same shape from a
-    different prompt. Evidence is passed in rather than derived: the
-    context builder knows which files it supplied, and an agent knows
-    which files it actually opened.
-
-    `allow_reanchor` is for findings from an agent, which can reach files
-    the diff does not contain. The single-pass generator only ever sees
-    the diff, so a path outside it there is a mistake, not a discovery.
     """
     if not isinstance(entry, dict):
         return None, "not an object"

@@ -57,9 +57,6 @@ MAX_TOOL_ARGUMENT_CORRECTIONS = 2
 @dataclass
 class Turn:
     """One exchange, kept so the trajectory can be read back.
-
-    The turn count is the single assumption the whole cost model rests
-    on, so the loop measures it rather than trusting an estimate.
     """
 
     number: int
@@ -104,9 +101,6 @@ class AgentRun:
 
 def _fingerprint(call: ToolCall) -> str:
     """What makes two calls the same request.
-
-    The id differs every time and the model is not asking a new question
-    by renaming it, so only the name and arguments count.
     """
     return f"{call.name}({call.arguments})"
 
@@ -210,11 +204,6 @@ def _serve(
     seen: dict[str, str],
 ) -> bool:
     """Run this turn's tools. True if any of them told us something new.
-
-    Several calls in one turn is the point rather than an edge case: three
-    lookups answered together cost one prompt instead of three. Anything
-    past the per-turn cap is refused with an explanation, so the model
-    learns to ask for less rather than silently losing a question.
     """
     anything_new = False
 
@@ -252,20 +241,6 @@ async def _ask_for_the_answer(
     temperature: float,
 ) -> None:
     """One last turn, asking for the conclusion rather than more lookups.
-
-    A run that stops at a cap has paid for everything it looked at, so
-    not asking for the conclusion wastes the whole run.
-
-    The tools are withheld here. Asking politely does not work: told it has
-    no lookups left but still shown five of them, gpt-oss reaches for one
-    anyway, and a run that spent four turns reading ends with no answer at
-    all. With no tools in the request it answers from what it has.
-
-    It is not quite that simple, though, because the model can emit a tool
-    call even when none was offered and the provider then refuses the whole
-    request. So a refusal falls back to offering the tools, serving one
-    round, and asking again — the two failure modes do not overlap, and
-    between them one of the attempts gets through.
     """
     # Asked for first, because continuing this conversation is the thing
     # gpt-oss will not do without reaching for a tool.
@@ -320,11 +295,6 @@ async def _final_turn(
     model: LLMProvider, messages: list[dict], temperature: float
 ) -> Completion:
     """Ask with no tools offered, so the only thing left to do is answer.
-
-    No JSON mode here. Asking this conversation for a JSON object made
-    gpt-oss emit a tool call named "JSON", which is a worse failure than
-    the one it was meant to cure: the loop treated it as a hallucinated
-    tool and abandoned the run.
     """
     return await model.complete_with_tools(messages, [], temperature=temperature)
 
@@ -352,12 +322,6 @@ async def _answer_in_a_fresh_context(
     model: LLMProvider, messages: list[dict], temperature: float
 ) -> Completion:
     """Ask the same question again, with the lookups as notes.
-
-    gpt-oss continues a tool-calling conversation by calling a tool,
-    whatever it is told and whatever is offered. So the conclusion is
-    asked for in a conversation that contains no tool calls to continue:
-    the same system prompt, the same task, and everything already read
-    pasted in as text. JSON mode is safe here for the same reason.
     """
     system = messages[0]["content"] if messages else ""
     task = messages[1]["content"] if len(messages) > 1 else ""

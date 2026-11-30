@@ -1,9 +1,4 @@
 """Reading JSON back out of an agent's reply.
-
-Agents are not run in JSON mode. Providers disagree about whether
-`response_format` can be combined with `tools`, and the combination is
-not worth the risk of a refused request mid-loop. The cost is that an
-answer can arrive wrapped in prose, a fence, or both.
 """
 
 from __future__ import annotations

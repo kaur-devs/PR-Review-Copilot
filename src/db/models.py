@@ -147,13 +147,6 @@ class Review(Base):
 
 class WebhookEvent(Base):
     """One row for every genuine message GitHub sent us.
-
-    Messages that fail the signature check are logged but never stored, so
-    nothing unverified ever reaches the database.
-
-    We do not store the whole payload, only the fields that identify it. The
-    payload contains source code, and keeping it would mean holding other
-    people's code for no good reason.
     """
 
     __tablename__ = "webhook_events"

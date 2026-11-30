@@ -235,11 +235,6 @@ class Toolbox:
 
     def run(self, call: ToolCall) -> str:
         """Execute one call and give back what the model should read.
-
-        A failure is returned as text rather than raised, because the model
-        can recover from "that file does not exist" and cannot recover from
-        the loop stopping. Only the tool name itself not existing is worth
-        telling it loudly about.
         """
         self.calls.append(call.name)
 
@@ -271,9 +266,6 @@ class Toolbox:
 
 def _matches_glob(path: str, glob: str) -> bool:
     """Suffix and directory filtering, deliberately simpler than fnmatch.
-
-    The model reliably produces "*.js" and "frontend/", and unreliably
-    produces anything more elaborate, so only those two shapes are honoured.
     """
     glob = glob.strip()
     if glob.startswith("*."):

@@ -20,11 +20,6 @@ CATEGORIES = (
     "maintainability",
 )
 
-# What models call these categories when they do not use our words. A
-# finding was thrown away in review 18 for saying "resource_management"
-# about an httpx client that is never closed: the bug was real, the line
-# was right, and only the label was wrong. Nothing downstream branches on
-# category, so a near-miss is worth mapping rather than deleting.
 CATEGORY_SYNONYMS = {
     "resource_management": "error_handling",
     "resource_leak": "error_handling",

@@ -1,13 +1,3 @@
-"""Making requests to GitHub on behalf of one installation.
-
-Every call needs a token, every token belongs to one installation, and tokens
-expire. Rather than making each part of the codebase remember all that, this
-wraps it up: you say which installation you are acting for, then make calls.
-
-    async with GitHubClient(installation_id) as github:
-        files = await github.get(f"/repos/{repo}/pulls/{number}/files")
-"""
-
 from __future__ import annotations
 
 import logging
@@ -64,13 +54,6 @@ class GitHubClient:
         return response.json()
 
     async def get_all_pages(self, path: str, *, per_page: int = 100) -> list[Any]:
-        """Fetch a list that GitHub splits across several pages.
-
-        GitHub returns long lists in chunks and tells you there is more by
-        including a "next" link in the response headers. A pull request with
-        more than a hundred changed files is exactly the kind of pull request
-        we must not get wrong, so we follow those links until they run out.
-        """
         results: list[Any] = []
         url = GITHUB_API + path
         params: dict[str, Any] | None = {"per_page": per_page}
@@ -89,19 +72,6 @@ class GitHubClient:
         return results
 
     async def read_file(self, repo_full_name: str, path: str, ref: str) -> str | None:
-        """One file's text as it stands at a commit, or None if unavailable.
-
-        Asked for with the raw media type, so GitHub sends the bytes rather
-        than a JSON envelope with base64 inside it.
-
-        The ref is a commit SHA, not a branch. A branch moves, and a
-        suggestion checked against the wrong revision is worse than no
-        suggestion at all.
-
-        Returns None rather than raising, because this only ever decides
-        whether a suggestion may be offered. Losing one is not worth losing
-        the review.
-        """
         url = f"{GITHUB_API}/repos/{repo_full_name}/contents/{path}"
         headers = {**await self._headers(), "Accept": "application/vnd.github.raw"}
 

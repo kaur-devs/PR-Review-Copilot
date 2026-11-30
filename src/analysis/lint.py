@@ -1,23 +1,4 @@
 """A linter pass before the model, on rules chosen by what they cost.
-
-CodeRabbit runs 50+ analyzers. Switching one on wholesale here was tried
-first and was worse than nothing: ruff's default bugbear and bandit sets
-produced seven findings on the flagpole pull request and all seven were
-wrong in context. `B008` fires on `Depends()` in an argument default,
-which is the FastAPI idiom; `S105` fires on `admin_token = "change-me"`,
-a placeholder. Posting those would spend the precision that is this
-project's best property.
-
-So the selector below is curated, and the test for inclusion is empirical:
-a rule earns its place by firing on real defects and not firing on three
-working codebases. The set here found nothing on flagpole, PR Review
-Copilot or codebase-chat, and still catches a mutable default argument
-and a blocking sleep inside an async function — two defect classes the
-evaluation cases are built from.
-
-What this buys is not recall for its own sake. It is the cheap, certain
-half of the job done for no tokens, so the agents' budget goes on the
-judgements only a model can make.
 """
 
 from __future__ import annotations

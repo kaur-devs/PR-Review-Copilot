@@ -142,18 +142,6 @@ async def claim_review(
     session: AsyncSession, repo_id: int, pull_request: PullRequestEvent
 ) -> int | None:
     """Claim this commit as ours to review.
-
-    Returns the new review's id, or None if this commit is already being
-    reviewed.
-
-    "Claim" is the right word: whoever writes the row first owns the work.
-    The unique rule on (repository, pull request number, commit) is what makes
-    that safe. Two different messages about the same commit both arrive here,
-    and only one gets a row back.
-
-    A common case: someone reopens a pull request without pushing anything.
-    That is a new message about code we have already reviewed, so it is
-    correctly refused.
     """
     statement = (
         insert(Review)
@@ -181,18 +169,6 @@ async def supersede_earlier_reviews(
     session: AsyncSession, repo_id: int, pr_number: int, keep: int
 ) -> list[int]:
     """Retire unfinished reviews of older commits on this pull request.
-
-    Returns the ids retired.
-
-    Pushing twice in a minute is ordinary, and without this each push gets
-    its own full review. They all finish, they all post, and the comments
-    point at commits nobody is looking at any more. Worse on a free tier:
-    they share one token budget, so two reviews of the same pull request
-    each run at half speed.
-
-    Only work that has not posted anything is retired. A review that
-    already commented cannot be taken back, so "posting" and everything
-    after it is left alone.
     """
     result = await session.execute(
         update(Review)
@@ -223,17 +199,6 @@ async def reclaim_abandoned_review(
     """Take over a review of this commit that was left unfinished.
 
     Returns its id if we took it, or None if there was nothing to take.
-
-    Written as one conditional update for the same reason claim_review uses
-    ON CONFLICT: reading the row and then deciding would let two deliveries
-    both decide to take over. The database runs one statement at a time, so
-    exactly one of them gets a row back.
-
-    The cutoff is computed by the database rather than in Python, so our clock
-    and the database's clock disagreeing cannot change the answer.
-
-    Note that "failed" is not in the list. A failed review was a decision, not
-    an abandonment, and quietly retrying it would hide whatever caused it.
     """
     result = await session.execute(
         update(Review)
@@ -277,11 +242,6 @@ async def set_review_status(
     """Move a review to a new status, but only if it is still in the old one.
 
     Returns True if the change happened.
-
-    The "expected" check matters because work can overlap. If a review has
-    already been moved on by something else, we must not quietly overwrite
-    that. Checking the old status in the same statement makes the whole thing
-    happen at once, with no gap for another change to slip into.
     """
     result = await session.execute(
         update(Review)
@@ -324,12 +284,6 @@ async def record_posted_review(
     comments,
 ) -> int:
     """Link our findings to the comments GitHub created for them.
-
-    Matched one at a time rather than by lookup, because two findings can sit
-    on the same line and would otherwise collapse into one.
-
-    The comment ids are what later tells us whether a developer resolved or
-    dismissed each one, which is how the project measures whether it helps.
     """
     await session.execute(
         update(Review)
@@ -367,11 +321,6 @@ async def previously_posted(
     session: AsyncSession, review_id: int
 ) -> list[SaidBefore]:
     """What earlier reviews of this same pull request already posted.
-
-    Found through this review rather than from the event, so the caller does
-    not have to know the difference between GitHub's numeric repository id and
-    our own. Only posted findings count: one we held back was never seen, so
-    saying it now is not a repeat.
     """
     current = (
         await session.execute(
@@ -401,15 +350,6 @@ async def previously_posted(
 
 async def stuck_reviews(session: AsyncSession) -> list[StuckReview]:
     """Every review left unfinished past the timeout, oldest first.
-
-    The event is rebuilt from the database rather than kept anywhere, which is
-    the whole reason the pipeline takes a small object instead of a webhook
-    payload. Three tables are needed for it: the review knows the pull request
-    and the commit, the repository knows its name and GitHub's id for it, and
-    the installation knows the number we need to get a token.
-
-    base_sha comes back empty because it is not stored. Nothing in the review
-    path reads it; if something ever does, it needs a column first.
     """
     rows = await session.execute(
         select(
@@ -456,10 +396,6 @@ async def abandon_review(
     session: AsyncSession, review_id: int, *, error_code: str
 ) -> bool:
     """Give up on a review that is out of attempts.
-
-    set_review_status needs to know the status it is moving from, and a stuck
-    review could be in any of three. This accepts all of them, so the row
-    stops claiming to be in progress when nothing is working on it.
     """
     result = await session.execute(
         update(Review)
@@ -472,10 +408,6 @@ async def abandon_review(
 
 async def reopen_review(session: AsyncSession, review_id: int) -> bool:
     """Put a stuck review back to waiting, so the pipeline will take it.
-
-    The pipeline only starts a review that is in "received", which is correct:
-    it stops two things working on the same review. A review abandoned in
-    "processing" therefore has to be moved back before it can be resumed.
     """
     result = await session.execute(
         update(Review)
@@ -488,10 +420,6 @@ async def reopen_review(session: AsyncSession, review_id: int) -> bool:
 
 async def record_cost(session: AsyncSession, review_id: int, outcome) -> None:
     """What this review spent, on the review row rather than in a log line.
-
-    The quota analysis claims requests-per-review is a query. It was not:
-    the counter lived in memory and was reset by the next process. This is
-    what makes the claim true.
     """
     await session.execute(
         update(Review)

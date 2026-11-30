@@ -217,14 +217,6 @@ async def review_pull_request(
 
 
 async def _write_summary(outcome: ReviewOutcome, llm_client) -> str:
-    """The comment that orients a reader, for the single-pass pipeline.
-
-    The gate itself runs later, in the pipeline, but the summary has to
-    describe what will actually be posted rather than everything that was
-    found — a note saying "5 comments below" above two comments is worse
-    than no note. `apply_gate` is pure, so asking it here costs nothing
-    and does not change what this function returns.
-    """
     will_post = apply_gate(outcome.findings).post
 
     try:

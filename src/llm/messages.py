@@ -17,14 +17,6 @@ FINISH_TOOL_CALLS = "tool_calls"
 
 @dataclass(frozen=True)
 class ToolCall:
-    """One request from the model to run a tool.
-
-    The arguments arrive as a JSON string rather than an object, and the
-    model does sometimes get that string wrong, so parsing is kept separate
-    from reading the response. A badly formed call should be answered with
-    an error the model can read, not crash the loop.
-    """
-
     id: str
     name: str
     arguments: str
@@ -71,12 +63,6 @@ class Completion:
             ) from error
 
     def as_message(self) -> dict:
-        """The assistant turn, ready to append to the conversation.
-
-        A tool result is only accepted if the assistant message that asked
-        for it is already in the history, so the loop appends this before
-        any answer it produces.
-        """
         message: dict = {"role": "assistant", "content": self.text or None}
         if self.tool_calls:
             message["tool_calls"] = [call.as_wire() for call in self.tool_calls]
@@ -89,13 +75,6 @@ def tool_result_message(call: ToolCall, content: str) -> dict:
 
 
 def _read_tool_calls(message: dict) -> tuple[ToolCall, ...]:
-    """Every tool the model asked for, not just the first.
-
-    A model may ask for several at once, which is the whole point of
-    allowing it: three lookups in one turn cost one prompt instead of
-    three. An entry we cannot read is dropped rather than raised on, so
-    one malformed call does not throw away the ones beside it.
-    """
     raw = message.get("tool_calls") or []
     calls: list[ToolCall] = []
 

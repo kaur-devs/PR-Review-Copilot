@@ -1,14 +1,3 @@
-"""One HTTP client for an OpenAI-compatible chat API.
-
-Everything else in this package is a piece this needs: `settings` for where
-to send, `budget` for whether to send yet, `errors` for what came back
-instead, `messages` for reading it.
-
-The names below are re-exported because the rest of the project imports
-them from here, and because one import line per caller is worth more than
-a tidy module boundary nobody crosses.
-"""
-
 from __future__ import annotations
 
 import json
@@ -152,18 +141,6 @@ class LLMProvider:
         max_tokens: int | None = None,
         json_mode: bool = False,
     ) -> Completion:
-        """One turn of a tool-using conversation.
-
-        The whole history goes up every time, so the caller owns the message
-        list and appends to it between turns.
-
-        `json_mode` stays off while tools are offered: providers disagree
-        about whether the two can be combined, and a refused request
-        mid-loop costs the whole run. It is worth asking for on a turn that
-        offers no tools, because a reply that must be a JSON object cannot
-        be a tool call — which is the one thing gpt-oss does when told it
-        has no lookups left.
-        """
         payload = self._payload(
             messages, json_mode=json_mode, temperature=temperature,
             max_tokens=max_tokens, tools=tools,

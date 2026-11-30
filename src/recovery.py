@@ -106,12 +106,6 @@ async def recover_interrupted_reviews(
 
 
 def start_recovery() -> asyncio.Task | None:
-    """Begin recovery in the background, or do nothing if it is switched off.
-
-    Deliberately not awaited. GitHub allows ten seconds to answer a delivery
-    and does not retry, so a service that is slow to start listening loses
-    messages outright. Old work must never delay new work.
-    """
     if not recovery_enabled():
         logger.info("startup recovery is switched off")
         return None

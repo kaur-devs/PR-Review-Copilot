@@ -27,9 +27,6 @@ async def record_thread_outcome(
     session: AsyncSession, event: ThreadEvent
 ) -> RecordResult:
     """Note that a developer resolved or reopened one of our comments.
-
-    A thread can hold several comments, most of them replies from people. Only
-    the ones we recognise as our own findings are recorded.
     """
     local_repo_id = await session.scalar(
         select(Repo.id).where(Repo.github_repo_id == event.repo_id)

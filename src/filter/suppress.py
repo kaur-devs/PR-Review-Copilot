@@ -1,31 +1,3 @@
-"""Falling silent on a category a repository keeps ignoring.
-
-The product requirements have carried this as US-006 and "not built"
-since the beginning, with the `outcomes` table and the
-`ix_outcomes_repo_category` index already in place for exactly this
-query. This is the query.
-
-What counts as evidence needs care, because GitHub only tells us when a
-thread is resolved. There is no "this comment was wrong" event, so a
-rejection cannot be stored and an acceptance rate taken over stored rows
-alone would always be 100%. The denominator is therefore every finding
-this repository has had posted in that category, and the numerator is
-the ones somebody resolved. A category that gets posted often and
-resolved rarely is a category nobody is acting on.
-
-It is deliberately slow to act. Nothing is suppressed until a repository
-has posted a real number of findings in a category, because two ignored
-comments is a quiet week, not a verdict.
-
-And nothing is suppressed at all until the repository has resolved at
-least one thread somewhere. A rate of zero resolutions can mean the team
-disagrees with us, or it can mean the team does not use GitHub's resolve
-button; the two are indistinguishable from here. They are not equally
-costly to get wrong. A comment posted wrongly is dismissed in a second,
-while a finding withheld wrongly is a defect that ships, so an ambiguous
-signal should leave us speaking rather than silent.
-"""
-
 from __future__ import annotations
 
 import logging

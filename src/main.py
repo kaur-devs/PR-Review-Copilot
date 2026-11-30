@@ -22,14 +22,6 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 class HealthCheckFilter(logging.Filter):
-    """Drop the access-log line for /health, and nothing else.
-
-    The keep-alive pinger asks for /health every five minutes, so without
-    this the log is twelve lines an hour of nothing, and the lines that
-    matter fall out of the host's short retention. This is on the access
-    logger alone: errors, tracebacks and our own logging are untouched, so
-    a real problem cannot hide behind it.
-    """
 
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
@@ -59,10 +51,6 @@ async def lifespan(app: FastAPI):
     logger.info("shutting down")
 
 
-# /docs is the written documentation, so the generated API reference moves
-# to /api. Keeping it is deliberate: the surface is four endpoints and the
-# only one anybody may call requires a valid signature, so a browsable
-# index discloses nothing. Redoc is off because one reference is enough.
 app = FastAPI(
     title="PR Review Copilot",
     version="0.1.0",

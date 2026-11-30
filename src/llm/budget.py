@@ -1,10 +1,3 @@
-"""Token budgets, and what a review has spent.
-
-The provider counts tokens per model id per minute, so this reserves
-before sending rather than reporting after the fact. Two requests that
-each ask "is there room?" and both get told yes will both be refused.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -65,21 +58,6 @@ def parse_duration(value: str | None) -> float:
 
 @dataclass
 class RateLimitState:
-    """The token budget for one minute, as far as we can tell.
-
-    This has to *reserve*, not just report. The specialists run
-    concurrently against one budget, and a limiter that only reads the
-    last response lets both of them look, both see the same headroom, and
-    both send — so the pair overshoots and at least one is refused. The
-    numbers from the first real runs: two requests of about 4,100 and
-    3,700 tokens against a budget of 8,000, deciding independently.
-
-    So admission is serialized. A caller waits for room, subtracts what it
-    is about to spend, and only then sends. Headers correct the estimate
-    when the answer comes back, but may never raise it above what we have
-    already promised away.
-    """
-
     remaining_tokens: int | None = None
     limit_tokens: int | None = None
     reset_in: float = 0.0
@@ -128,12 +106,6 @@ class RateLimitState:
         return max(0.0, min(self.reset_in - elapsed, MAX_WAIT_SECONDS))
 
     async def admit(self, estimated_tokens: int) -> None:
-        """Wait for room for this request, then take it off the budget.
-
-        One caller at a time. Holding the lock across the wait is the
-        point: the next caller then asks about a budget this one has
-        already drawn on, instead of the one they both saw a moment ago.
-        """
         async with self._lock():
             wait = self.wait_needed(estimated_tokens)
             if wait > 0:
@@ -192,11 +164,6 @@ def limiter_for(model: str) -> RateLimitState:
 
 
 def forget_rate_limits() -> None:
-    """Start again knowing nothing about any budget.
-
-    For tests: a budget left over from one test makes the next one sleep
-    for real, which looks like a hang rather than a leak.
-    """
     for state in _limiters.values():
         state.remaining_tokens = None
         state.limit_tokens = None
@@ -209,12 +176,6 @@ rate_limit = limiter_for(DEFAULT_MODEL)
 
 
 def _estimate_tokens(messages: list[dict], tools: list[dict] | None) -> int:
-    """Rough size of a request, for deciding whether to wait for the window.
-
-    Tool schemas are counted too. They are sent on every turn of a loop and
-    are easily a thousand tokens, so leaving them out would under-estimate
-    every request an agent makes.
-    """
     characters = 0
 
     for message in messages:

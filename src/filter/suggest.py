@@ -51,12 +51,6 @@ class SuggestionOutcome:
 
 
 def apply_to_source(source: str, line: int, suggestion: str) -> str | None:
-    """The file with that one line replaced, or None if the line is not there.
-
-    One line in, any number of lines out. That is how an insertion works: the
-    model is told to put the original line back inside its replacement, so
-    adding a guard above it comes out as two lines where there was one.
-    """
     lines = source.splitlines()
     if not 1 <= line <= len(lines):
         return None
@@ -65,14 +59,6 @@ def apply_to_source(source: str, line: int, suggestion: str) -> str | None:
 
 
 def is_valid_source(path: str, source: str) -> bool:
-    """Whether this file's language would accept the text as whole.
-
-    How strict this is depends on the language, and the difference is worth
-    knowing. Python gets CPython's own parser, which rejects a line
-    de-indented out of its function. Languages without one fall back to
-    tree-sitter, which is deliberately tolerant and will accept things their
-    compiler would not.
-    """
     support = support_for(path)
     return support is not None and support.is_valid_source(source)
 
@@ -82,18 +68,6 @@ def _indentation(line: str) -> str:
 
 
 def realign(source: str, line: int, suggestion: str) -> str | None:
-    """The suggestion shifted to start where the line it replaces starts.
-
-    The model knows the fix and routinely gets the whitespace wrong: asked to
-    replace a line eight spaces deep inside a dict, it returns the replacement
-    at column zero. Refusing those was correct but wasteful, because only the
-    indentation was wrong.
-
-    So the whole block is shifted by one amount, which preserves the
-    replacement's own internal shape. Returns None when the shift is not
-    well defined, and the caller refuses as before. Nothing here is trusted:
-    the result still has to compile and still has to land in the right place.
-    """
     body = suggestion.splitlines()
     first = next((text for text in body if text.strip()), None)
     if first is None:
@@ -127,13 +101,6 @@ def realign(source: str, line: int, suggestion: str) -> str | None:
 
 
 def keeps_its_place(source: str, line: int, suggestion: str) -> SuggestionDecision:
-    """Whether the replacement starts at the same indentation as what it replaces.
-
-    Needed on top of compiling, because a replacement can be shifted out of a
-    nested block and still compile. Moving `b = 2` out of an `if` is valid
-    Python and a silent behaviour change, which is the worst kind of thing to
-    put behind a one-click button.
-    """
     lines = source.splitlines()
     original = lines[line - 1]
 

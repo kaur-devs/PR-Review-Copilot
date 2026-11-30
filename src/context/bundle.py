@@ -72,11 +72,6 @@ class ContextBundle:
 
 def _snippet_around(snapshot: Snapshot, path: str, line: int) -> tuple[int, int, str]:
     """The enclosing function, trimmed around the reference if it is too long.
-
-    A long function trimmed from its first line gives you the setup and throws
-    away the part that matters. What a reviewer needs is the code around the
-    reference, and especially what happens to the value afterwards, so the
-    window is centred on the reference and leans forward.
     """
     source = snapshot.read(path)
     lines = source.decode("utf-8", "replace").splitlines()

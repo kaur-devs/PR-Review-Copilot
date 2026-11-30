@@ -1,10 +1,3 @@
-"""Deciding which GitHub events we care about, and reading the useful bits.
-
-GitHub sends every event we subscribed to, plus a few we cannot turn off, all
-to the same address. Most of them are not something to review, so the
-filtering happens here in one place.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,15 +17,6 @@ def is_actionable(event: str | None, action: str | None) -> bool:
 
 @dataclass(frozen=True)
 class PullRequestEvent:
-    """The handful of fields we need, pulled out of a very large payload.
-
-    GitHub's message is thousands of lines. Everything after this point works
-    from this small object instead, which has two benefits: the rest of the
-    code is easy to read, and the review pipeline can be driven without a
-    webhook at all. That last point matters because the evaluation harness
-    replays old pull requests, where no webhook exists.
-    """
-
     # GitHub's unique id for this delivery. Used to spot the same message twice.
     delivery_id: str
 
@@ -55,11 +39,6 @@ class PullRequestEvent:
 
     @classmethod
     def from_payload(cls, delivery_id: str, payload: dict) -> "PullRequestEvent":
-        """Pick the fields we need out of GitHub's message.
-
-        Raises KeyError if anything expected is missing, which the endpoint
-        turns into a clear error rather than a crash.
-        """
         pull_request = payload["pull_request"]
         return cls(
             delivery_id=delivery_id,

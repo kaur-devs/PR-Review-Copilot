@@ -158,10 +158,6 @@ def symbol_at_line(
 
 def definitions_named(snapshot: Snapshot, file: str, name: str) -> list[Symbol]:
     """Every definition of this name in one file.
-
-    A list rather than one result because a name is not unique: the same
-    method name appears on several classes, and picking one silently would
-    send the reader to the wrong place.
     """
     support = support_for(file)
     if support is None:

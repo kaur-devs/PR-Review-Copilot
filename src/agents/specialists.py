@@ -120,12 +120,6 @@ async def _one_specialist(
     max_turns: int = MAX_TURNS,
 ) -> tuple[str, str, AgentRun, list[Finding], list[tuple[str, str]]]:
     """One specialist on one changed file.
-
-    `diffs_by_file` is the whole pull request, not just `scope`: an agent
-    reading a renamed key in one file must be able to report the finding
-    against the file that still reads the old name. Narrowing the anchor
-    to the scope would reject exactly the cross-file findings this fan-out
-    exists to collect.
     """
     run = await run_agent(
         model,
@@ -178,21 +172,6 @@ async def _one_specialist(
 
 def dedup(findings: list[Finding]) -> tuple[list[Finding], int]:
     """One comment per line, however many reviewers noticed the problem.
-
-    Two specialists on one file, and two agents on either end of a
-    cross-file break, legitimately arrive at the same finding. So do the
-    linter and an agent, which is why the graph calls this again over the
-    two sources joined rather than relying on the call inside `review`.
-    The most severe, then most confident, wording wins; `sort_key` puts
-    it first.
-
-    Keyed on the line alone, not the line and the category. Review 22 put
-    two comments on ScheduleBadge.tsx:24 for one unguarded dereference,
-    one filed as error_handling and one as correctness — the same bug
-    wearing two labels. Two genuinely separate problems on one line is
-    possible and would now be merged; one problem reported twice is what
-    actually happens, and a developer reading the same complaint twice is
-    the noise this project exists to avoid.
     """
     best: dict[tuple[str, int], Finding] = {}
     duplicates = 0

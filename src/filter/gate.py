@@ -27,18 +27,6 @@ class GateResult:
 def severity_gate(
     findings: list[Finding], *, postable: frozenset[str] | None = None
 ) -> GateResult:
-    """Drop what will never be posted, before anything is spent on it.
-
-    This half runs *before* verification, because severity is decided by
-    the finding itself and does not change. Verifying a low-severity
-    candidate that the gate will drop anyway is the most straightforward
-    waste in the pipeline: in the agentic design verification carries most
-    of the bill, and it is the only stage that cannot be redone cheaply.
-
-    Confidence deliberately stays behind, in confidence_gate. Verification
-    is what sets the final confidence, so checking it first would throw
-    away findings before they have been looked at properly.
-    """
     allowed = POSTABLE_SEVERITIES if postable is None else postable
     result = GateResult()
 
@@ -59,12 +47,6 @@ def severity_gate(
 def confidence_gate(
     findings: list[Finding], *, minimum_confidence: float = MINIMUM_CONFIDENCE
 ) -> GateResult:
-    """Drop what we are not sure enough about, after verification.
-
-    Run last, because the judge is what moves a confidence: a finding it
-    could not check is multiplied by the unverifiable penalty and may land
-    below the floor it was above a moment ago.
-    """
     result = GateResult()
 
     for finding in findings:
@@ -86,15 +68,6 @@ def confidence_gate(
 def apply_gate(
     findings: list[Finding], *, minimum_confidence: float = MINIMUM_CONFIDENCE
 ) -> GateResult:
-    """Both halves at once, for the single-pass pipeline.
-
-    Confidence is checked first here so that a finding failing both bars
-    reports the more specific reason. That ordering only decides which
-    reason is printed, not what is posted.
-
-    The agentic pipeline calls the two halves separately instead, running
-    severity before it pays to verify anything.
-    """
     by_confidence = confidence_gate(findings, minimum_confidence=minimum_confidence)
     by_severity = severity_gate(by_confidence.post)
 

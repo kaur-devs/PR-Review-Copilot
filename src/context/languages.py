@@ -64,14 +64,6 @@ class LanguageSupport:
         return text
 
     def import_targets(self, importing_file: str, defining_file: str) -> set[str]:
-        """The strings an import in one file would use to name another.
-
-        Both files are passed because the answer depends on the language. In
-        Python a module's name is its own path and the importer is
-        irrelevant. In JavaScript an import is a path relative to whoever
-        wrote it, so the same file is "./retriever" from one place and
-        "../services/retriever" from another.
-        """
         raise NotImplementedError
 
     def is_valid_source(self, text: str) -> bool:
@@ -86,26 +78,10 @@ class PythonSupport(LanguageSupport):
         return text.lstrip(".")
 
     def import_targets(self, importing_file: str, defining_file: str) -> set[str]:
-        """app/services/retriever.py -> retriever, services.retriever, ...
-
-        Python is unusually easy: a module's name is its path with the
-        separators turned into dots, so the importer does not matter. Every
-        suffix of that path is a name some import could plausibly use,
-        depending on where the package root is.
-        """
         parts = Path(defining_file).with_suffix("").parts
         return {".".join(parts[index:]) for index in range(len(parts))}
 
     def is_valid_source(self, text: str) -> bool:
-        """Whether CPython would accept this as a module.
-
-        compile() parses and runs nothing. IndentationError and TabError are
-        both SyntaxError, so one except covers all three.
-
-        This is the strongest check available and it exists only for Python.
-        Other languages fall back to the parser, which is more forgiving:
-        tree-sitter accepts a line de-indented out of its own function.
-        """
         try:
             compile(text, "<suggestion>", "exec")
         except SyntaxError:
@@ -240,14 +216,6 @@ class JavaScriptSupport(LanguageSupport):
         return self.kind_by_type.get(node.type, "function")
 
     def import_targets(self, importing_file: str, defining_file: str) -> set[str]:
-        """Every way an import in one file could write the path of another.
-
-        An import is a path relative to whoever wrote it, so this is the one
-        place where the importing file matters. Resolution stops at relative
-        paths: a tsconfig alias such as "@/services/retriever" is not
-        resolved, and the reference falls back to a lower confidence rather
-        than being claimed as confirmed.
-        """
         from_directory = posixpath.dirname(importing_file)
         relative = posixpath.relpath(defining_file, from_directory or ".")
 
@@ -269,12 +237,6 @@ class JavaScriptSupport(LanguageSupport):
 
     def is_valid_source(self, text: str) -> bool:
         """Whether the grammar accepts it.
-
-        Weaker than Python's check, and worth knowing by how much. Python
-        gets CPython's own parser. These get tree-sitter, which is built to
-        keep going through broken code and will accept things the real
-        compiler would reject. Running tsc is not an option inside a review:
-        it needs the project's own config and its installed dependencies.
         """
         return not self.parse(text.encode()).root_node.has_error
 
@@ -417,14 +379,6 @@ JAVA = JavaSupport(
         (import_declaration
           (scoped_identifier name: (identifier) @imported) @module)
         """,
-        # Two known gaps, both failing towards silence rather than a wrong
-        # claim. A wildcard import also matches the second pattern, so
-        # "import com.example.core.*" reads as importing a name "core" --
-        # harmless unless a class is literally named that, which Java
-        # casing makes all but impossible. And "import static
-        # com.example.U.helper" names a member, not a file, so it will not
-        # match any module and the reference drops to a lower confidence
-        # instead of being confirmed.
     ),
 )
 
@@ -447,11 +401,6 @@ def support_for(path: str) -> LanguageSupport | None:
 
 def same_language(one: str, other: str) -> bool:
     """Whether two files could possibly refer to each other.
-
-    A TypeScript file cannot reference a Python function, so a candidate in
-    another language is a coincidence of spelling and nothing more. Compared
-    by family rather than by grammar, so a .tsx component and the .ts service
-    it imports count as the same language.
     """
     first, second = support_for(one), support_for(other)
     return first is not None and second is not None and first.family == second.family
